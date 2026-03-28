@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Feed Preview</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500&family=DM+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #F5F3F0;
+  --surface: #FFFFFF;
+  --border: #E2DDD8;
+  --text: #1C1917;
+  --muted: #78716C;
+  --faint: #A8A29E;
+  --chiara: #E8D5C8;
+  --chiara-t: #5C3220;
+  --marape: #C8E8D5;
+  --marape-t: #1A4A2E;
+  --jay: #D5C8E8;
+  --jay-t: #2E1A5C;
+  --r: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  padding: 16px;
+}
+
+/* HEADER */
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 14px;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.brand {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  color: var(--faint);
+}
+.client-tabs {
+  display: flex;
+  gap: 4px;
+}
+.ctab {
+  padding: 5px 12px;
+  border-radius: 20px;
+  font-size: 11px;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--muted);
+  font-family: 'DM Sans', sans-serif;
+  transition: all .15s;
+}
+.ctab:hover { border-color: #A8A29E; color: var(--text); }
+.ctab.active { background: var(--text); color: #fff; border-color: var(--text); }
+
+/* PHONE FRAME */
+.phone-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 14px;
+}
+.phone {
+  width: 280px;
+  background: var(--surface);
+  border-radius: 28px;
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+  box-shadow: 0 4px 24px rgba(0,0,0,.07);
+}
+.phone-top {
+  background: var(--surface);
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.phone-avatar {
+  width: 32px; height: 32px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 500;
+  flex-shrink: 0;
+}
+.phone-handle { font-size: 12px; font-weight: 500; color: var(--text); }
+.phone-sub { font-size: 10px; color: var(--faint); }
+.phone-dots { margin-left: auto; display: flex; gap: 3px; }
+.phone-dots span { width: 3px; height: 3px; border-radius: 50%; background: var(--faint); }
+
+/* GRID */
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 2px;
+}
+.cell {
+  aspect-ratio: 1;
+  position: relative;
+  cursor: pointer;
+  overflow: hidden;
+  transition: all .2s;
+}
+.cell:hover .cell-overlay { opacity: 1; }
+.cell-img {
+  width: 100%; height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cell-placeholder {
+  width: 100%; height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: all .2s;
+  background: var(--bg);
+  border: 1.5px dashed var(--border);
+}
+.cell-placeholder:hover { background: #EDE9E4; border-color: var(--faint); }
+.cell-placeholder .plus { font-size: 18px; color: var(--faint); }
+.cell-placeholder .slot-num {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  color: var(--faint);
+}
+.cell-overlay {
+  position: absolute; inset: 0;
+  background: rgba(0,0,0,.38);
+  opacity: 0;
+  display: flex; align-items: center; justify-content: center;
+  gap: 8px;
+  transition: opacity .2s;
+}
+.ov-btn {
+  padding: 4px 8px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-family: 'DM Sans', sans-serif;
+  border: 1px solid rgba(255,255,255,.6);
+  background: rgba(255,255,255,.15);
+  color: #fff;
+  cursor: pointer;
+  backdrop-filter: blur(4px);
+}
+.cell-status {
+  position: absolute;
+  bottom: 4px; left: 4px;
+  font-size: 8px;
+  padding: 2px 5px;
+  border-radius: 3px;
+  font-weight: 500;
+  pointer-events: none;
+}
+.cell-type {
+  position: absolute;
+  top: 4px; right: 4px;
+  font-size: 8px;
+  background: rgba(0,0,0,.45);
+  color: #fff;
+  padding: 2px 5px;
+  border-radius: 3px;
+  pointer-events: none;
+  font-family: 'DM Mono', monospace;
+}
+.cell-num {
+  position: absolute;
+  bottom: 4px; right: 5px;
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  color: rgba(255,255,255,.7);
+  pointer-events: none;
+}
+/* carousel indicator */
+.cell-carousel {
+  position: absolute;
+  top: 4px; left: 4px;
+  pointer-events: none;
+}
+.cell-carousel svg { width: 12px; height: 12px; }
+
+/* CONTROLS PANEL */
+.panel {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--r);
+  padding: 12px 14px;
+  margin-bottom: 10px;
+}
+.panel-title {
+  font-size: 10px;
+  font-family: 'DM Mono', monospace;
+  letter-spacing: .07em;
+  text-transform: uppercase;
+  color: var(--faint);
+  margin-bottom: 10px;
+}
+
+/* URL INPUT PANEL */
+.url-form { display: flex; flex-direction: column; gap: 8px; }
+.url-row { display: flex; gap: 6px; align-items: center; }
+.slot-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--faint);
+  width: 18px;
+  flex-shrink: 0;
+  text-align: right;
+}
+.url-input {
+  flex: 1;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  font-size: 11px;
+  font-family: 'DM Sans', sans-serif;
+  color: var(--text);
+  background: var(--bg);
+  outline: none;
+  transition: border-color .15s;
+}
+.url-input:focus { border-color: var(--muted); }
+.url-input::placeholder { color: var(--faint); }
+
+/* Status selector */
+.status-row {
+  display: flex; gap: 4px; flex-wrap: wrap;
+}
+.stag {
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 500;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: all .15s;
+  opacity: .55;
+}
+.stag.sel { opacity: 1; border-color: currentColor; }
+.stag-draft { background: #E5E5E5; color: #505050; }
+.stag-rev { background: #FDE8B4; color: #6B4A00; }
+.stag-ap { background: #BAD4F5; color: #0A3060; }
+.stag-pub { background: #BBE0B0; color: #1A4A10; }
+
+/* Action row */
+.action-row { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.btn {
+  padding: 6px 14px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-family: 'DM Sans', sans-serif;
+  cursor: pointer;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  transition: all .15s;
+}
+.btn:hover { background: var(--bg); color: var(--text); }
+.btn-primary {
+  background: var(--text);
+  color: #fff;
+  border-color: var(--text);
+}
+.btn-primary:hover { opacity: .85; }
+.btn-danger { color: #C0392B; border-color: #FADBD8; }
+.btn-danger:hover { background: #FADBD8; }
+
+/* DRAG state */
+.cell.drag-source { opacity: .3; }
+.cell.drag-over-active { outline: 2px solid #7B68C8; outline-offset: -2px; }
+
+/* MODAL */
+.modal-bg {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.5);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-bg.open { display: flex; }
+.modal {
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 20px;
+  width: 100%;
+  max-width: 340px;
+  border: 1px solid var(--border);
+}
+.modal h3 { font-size: 14px; font-weight: 500; margin-bottom: 14px; }
+.modal label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; margin-top: 10px; }
+.modal input, .modal select {
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 12px;
+  font-family: 'DM Sans', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  outline: none;
+}
+.modal input:focus, .modal select:focus { border-color: var(--muted); }
+.file-btn {
+  display: block;
+  width: 100%;
+  padding: 8px;
+  border: 1.5px dashed var(--border);
+  border-radius: 6px;
+  text-align: center;
+  font-size: 11px;
+  color: var(--faint);
+  cursor: pointer;
+  background: var(--bg);
+  transition: all .15s;
+}
+.file-btn:hover { border-color: var(--muted); color: var(--muted); }
+.img-preview-thumb {
+  width: 100%; height: 100px;
+  object-fit: cover;
+  border-radius: 6px;
+  margin-top: 6px;
+  display: none;
+}
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="brand">Feed Preview</span>
+  <div class="client-tabs" id="clientTabs">
+    <button class="ctab active" data-client="chiara" onclick="switchClient(this)">Chiara Caffè</button>
+    <button class="ctab" data-client="marape" onclick="switchClient(this)">Marapé</button>
+    <button class="ctab" data-client="jay" onclick="switchClient(this)">Jay Batista</button>
+  </div>
+</div>
+
+<!-- PHONE PREVIEW -->
+<div class="phone-wrap">
+  <div class="phone">
+    <div class="phone-top">
+      <div class="phone-avatar" id="phoneAvatar"></div>
+      <div>
+        <div class="phone-handle" id="phoneHandle"></div>
+        <div class="phone-sub">Instagram</div>
+      </div>
+      <div class="phone-dots" style="margin-left:auto">
+        <span></span><span></span><span></span>
+      </div>
+    </div>
+    <div class="grid" id="feedGrid"></div>
+  </div>
+</div>
+
+<!-- MODAL: editar slot -->
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">Editar post</h3>
+
+    <label>Imagem (URL ou upload)</label>
+    <input type="url" id="mUrl" placeholder="https://... ou cole URL da imagem">
+    <label style="margin-top:8px">
+      <span class="file-btn" onclick="document.getElementById('mFile').click()">📎 Ou clique para fazer upload</span>
+      <input type="file" id="mFile" accept="image/*" style="display:none" onchange="handleFileUpload(this)">
+    </label>
+    <img id="mThumb" class="img-preview-thumb">
+
+    <label>Título / legenda</label>
+    <input type="text" id="mTitle" placeholder="Ex: Altitude e sabor">
+
+    <label>Tipo</label>
+    <select id="mType">
+      <option value="feed">Feed estático</option>
+      <option value="reel">Reel</option>
+      <option value="carousel">Carrossel</option>
+    </select>
+
+    <label>Status</label>
+    <div class="status-row" id="mStatusRow">
+      <span class="stag stag-draft sel" onclick="selectStatus('draft',this)">Rascunho</span>
+      <span class="stag stag-rev" onclick="selectStatus('rev',this)">Em revisão</span>
+      <span class="stag stag-ap" onclick="selectStatus('ap',this)">Aprovado</span>
+      <span class="stag stag-pub" onclick="selectStatus('pub',this)">Publicado</span>
+    </div>
+
+    <label>Data de publicação</label>
+    <input type="date" id="mDate">
+
+    <div class="action-row">
+      <button class="btn btn-primary" onclick="saveSlot()">Salvar</button>
+      <button class="btn btn-danger" onclick="clearSlot()">Remover imagem</button>
+      <button class="btn" onclick="closeModal()">Cancelar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CLIENTS = {
+  chiara: { handle: '@chiara.caffe', label: 'CC', bg: '#E8D5C8', color: '#5C3220' },
+  marape: { handle: '@marape.cafe', label: 'MP', bg: '#C8E8D5', color: '#1A4A2E' },
+  jay:    { handle: '@jaybatista', label: 'JB', bg: '#D5C8E8', color: '#2E1A5C' },
+};
+const STATUS_STYLE = {
+  draft: { bg:'#E5E5E5', color:'#505050', label:'Rascunho' },
+  rev:   { bg:'#FDE8B4', color:'#6B4A00', label:'Em revisão' },
+  ap:    { bg:'#BAD4F5', color:'#0A3060', label:'Aprovado' },
+  pub:   { bg:'#BBE0B0', color:'#1A4A10', label:'Publicado' },
+};
+const TYPE_LABEL = { feed:'FEED', reel:'REEL', carousel:'GRID' };
+
+let currentClient = 'chiara';
+let editingSlot = null;
+let editingStatus = 'draft';
+let dragSrcIdx = null;
+
+// Data store: 9 slots per client
+const data = {};
+['chiara','marape','jay'].forEach(c => {
+  data[c] = Array(9).fill(null).map((_,i) => ({
+    img: '', title: '', type: 'feed', status: 'draft', date: ''
+  }));
+});
+
+// Pre-fill some sample data
+const samples = {
+  chiara: [
+    { img: 'https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?w=300&q=80', title: 'Origem da cereja', type: 'feed', status: 'pub', date: '' },
+    { img: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=300&q=80', title: 'Altitude e sabor', type: 'carousel', status: 'pub', date: '' },
+    { img: 'https://images.unsplash.com/photo-1511920170033-f8396924c348?w=300&q=80', title: 'Processo Natural', type: 'reel', status: 'ap', date: '2026-04-08' },
+    { img: 'https://images.unsplash.com/photo-1442512595331-e89e73853f31?w=300&q=80', title: 'Sticker Marapé', type: 'feed', status: 'rev', date: '2026-04-16' },
+    { img: '', title: 'Receita canela', type: 'reel', status: 'draft', date: '2026-04-18' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+  ],
+  marape: [
+    { img: 'https://images.unsplash.com/photo-1447933601403-0c6688de566e?w=300&q=80', title: 'Colheita seletiva', type: 'feed', status: 'pub', date: '' },
+    { img: 'https://images.unsplash.com/photo-1497515114629-f71d768fd07c?w=300&q=80', title: 'Torra Média', type: 'reel', status: 'rev', date: '2026-04-12' },
+    { img: '', title: 'Blend exclusivo', type: 'carousel', status: 'draft', date: '2026-04-14' },
+    { img: '', title: 'Farm to cup', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+  ],
+  jay: [
+    { img: 'https://images.unsplash.com/photo-1459755486867-b55449bb39ff?w=300&q=80', title: 'Jay × Specialty', type: 'reel', status: 'ap', date: '2026-04-20' },
+    { img: '', title: 'Dose única', type: 'carousel', status: 'draft', date: '' },
+    { img: '', title: 'Drip Coffee', type: 'feed', status: 'rev', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+    { img: '', title: '', type: 'feed', status: 'draft', date: '' },
+  ]
+};
+Object.assign(data, samples);
+
+function switchClient(el) {
+  document.querySelectorAll('.ctab').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  currentClient = el.dataset.client;
+  renderPhone();
+  renderGrid();
+}
+
+function renderPhone() {
+  const c = CLIENTS[currentClient];
+  const av = document.getElementById('phoneAvatar');
+  av.textContent = c.label;
+  av.style.background = c.bg;
+  av.style.color = c.color;
+  document.getElementById('phoneHandle').textContent = c.handle;
+}
+
+function renderGrid() {
+  const grid = document.getElementById('feedGrid');
+  grid.innerHTML = '';
+  const slots = data[currentClient];
+  slots.forEach((slot, idx) => {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.dataset.idx = idx;
+    cell.draggable = true;
+
+    if (slot.img) {
+      const st = STATUS_STYLE[slot.status] || STATUS_STYLE.draft;
+      cell.innerHTML = `
+        <img class="cell-img" src="${slot.img}" onerror="this.style.display='none'">
+        <div class="cell-overlay">
+          <button class="ov-btn" onclick="openModal(${idx})">✏️ Editar</button>
+          <button class="ov-btn" onclick="moveUp(${idx})">↑</button>
+          <button class="ov-btn" onclick="moveDown(${idx})">↓</button>
+        </div>
+        ${slot.type !== 'feed' ? `<div class="cell-type">${TYPE_LABEL[slot.type]||''}</div>` : ''}
+        <div class="cell-status" style="background:${st.bg};color:${st.color}">${st.label}</div>
+        <div class="cell-num">${idx+1}</div>
+        ${slot.type==='carousel'?`<div class="cell-carousel"><svg viewBox="0 0 16 16" fill="none"><rect x="1" y="3" width="9" height="9" rx="1.5" stroke="white" stroke-width="1.5"/><rect x="5" y="6" width="9" height="9" rx="1.5" stroke="white" stroke-width="1.2" stroke-opacity=".6"/></svg></div>`:''}
+      `;
+    } else {
+      cell.innerHTML = `
+        <div class="cell-placeholder" onclick="openModal(${idx})">
+          <div class="plus">+</div>
+          <div class="slot-num">${idx+1}</div>
+          ${slot.title ? `<div style="font-size:8px;color:var(--faint);text-align:center;padding:0 4px;line-height:1.3">${slot.title}</div>` : ''}
+        </div>
+      `;
+    }
+
+    // Drag & drop
+    cell.addEventListener('dragstart', () => {
+      dragSrcIdx = idx;
+      cell.classList.add('drag-source');
+    });
+    cell.addEventListener('dragend', () => {
+      cell.classList.remove('drag-source');
+      document.querySelectorAll('.cell').forEach(c => c.classList.remove('drag-over-active'));
+    });
+    cell.addEventListener('dragover', e => {
+      e.preventDefault();
+      cell.classList.add('drag-over-active');
+    });
+    cell.addEventListener('dragleave', () => cell.classList.remove('drag-over-active'));
+    cell.addEventListener('drop', e => {
+      e.preventDefault();
+      if (dragSrcIdx === null || dragSrcIdx === idx) return;
+      const arr = data[currentClient];
+      [arr[dragSrcIdx], arr[idx]] = [arr[idx], arr[dragSrcIdx]];
+      dragSrcIdx = null;
+      renderGrid();
+    });
+
+    grid.appendChild(cell);
+  });
+}
+
+function moveUp(idx) {
+  if (idx === 0) return;
+  const arr = data[currentClient];
+  [arr[idx-1], arr[idx]] = [arr[idx], arr[idx-1]];
+  renderGrid();
+}
+function moveDown(idx) {
+  const arr = data[currentClient];
+  if (idx >= arr.length-1) return;
+  [arr[idx+1], arr[idx]] = [arr[idx], arr[idx+1]];
+  renderGrid();
+}
+
+function openModal(idx) {
+  editingSlot = idx;
+  const slot = data[currentClient][idx];
+  document.getElementById('mUrl').value = slot.img || '';
+  document.getElementById('mTitle').value = slot.title || '';
+  document.getElementById('mType').value = slot.type || 'feed';
+  document.getElementById('mDate').value = slot.date || '';
+  document.getElementById('mThumb').src = slot.img || '';
+  document.getElementById('mThumb').style.display = slot.img ? 'block' : 'none';
+  document.getElementById('modalTitle').textContent = `Post ${idx+1} — ${CLIENTS[currentClient].handle}`;
+
+  editingStatus = slot.status || 'draft';
+  document.querySelectorAll('#mStatusRow .stag').forEach(el => {
+    el.classList.toggle('sel', el.onclick.toString().includes(`'${editingStatus}'`));
+  });
+  // re-init status tags
+  document.querySelectorAll('#mStatusRow .stag').forEach(el => el.classList.remove('sel'));
+  document.querySelector(`#mStatusRow .stag-${editingStatus}`)?.classList.add('sel');
+
+  document.getElementById('modalBg').classList.add('open');
+
+  document.getElementById('mUrl').addEventListener('input', function() {
+    const v = this.value.trim();
+    const t = document.getElementById('mThumb');
+    if (v) { t.src = v; t.style.display = 'block'; }
+    else t.style.display = 'none';
+  });
+}
+
+function handleFileUpload(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    const url = e.target.result;
+    document.getElementById('mUrl').value = url;
+    const t = document.getElementById('mThumb');
+    t.src = url;
+    t.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function selectStatus(s, el) {
+  editingStatus = s;
+  document.querySelectorAll('#mStatusRow .stag').forEach(e => e.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function saveSlot() {
+  const slot = data[currentClient][editingSlot];
+  slot.img    = document.getElementById('mUrl').value.trim();
+  slot.title  = document.getElementById('mTitle').value.trim();
+  slot.type   = document.getElementById('mType').value;
+  slot.status = editingStatus;
+  slot.date   = document.getElementById('mDate').value;
+  closeModal();
+  renderGrid();
+}
+
+function clearSlot() {
+  data[currentClient][editingSlot].img = '';
+  closeModal();
+  renderGrid();
+}
+
+function closeModal() {
+  document.getElementById('modalBg').classList.remove('open');
+  editingSlot = null;
+}
+
+document.getElementById('modalBg').addEventListener('click', e => {
+  if (e.target === document.getElementById('modalBg')) closeModal();
+});
+
+renderPhone();
+renderGrid();
+</script>
+</body>
+</html>
